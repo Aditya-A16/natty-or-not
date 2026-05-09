@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Natty or Not?</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0a0a0a;
+            color: white;
+            transition: background 0.5s;
+            overflow: hidden;
+        }
+
+        .container {
+            text-align: center;
+            max-width: 500px;
+            padding: 2rem;
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #888;
+            margin-bottom: 2rem;
+        }
+
+        .upload-zone {
+            border: 3px dashed #333;
+            border-radius: 20px;
+            padding: 3rem 2rem;
+            cursor: pointer;
+            transition: border-color 0.3s, background 0.3s;
+        }
+
+        .upload-zone:hover {
+            border-color: #666;
+            background: #111;
+        }
+
+        .upload-zone p {
+            font-size: 1.1rem;
+            color: #aaa;
+        }
+
+        .upload-zone .emoji {
+            font-size: 3rem;
+            display: block;
+            margin-bottom: 1rem;
+        }
+
+        input[type="file"] { display: none; }
+
+        .preview-img {
+            max-width: 280px;
+            max-height: 280px;
+            border-radius: 16px;
+            margin-bottom: 1.5rem;
+            object-fit: cover;
+        }
+
+        /* analyzing state */
+        .analyzing-text {
+            font-size: 1.5rem;
+            margin-top: 1.5rem;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .video-container {
+            margin-top: 1.5rem;
+            border-radius: 16px;
+            overflow: hidden;
+            display: inline-block;
+        }
+
+        /* result state */
+        .result-label {
+            font-size: 2.5rem;
+            font-weight: 900;
+            margin-top: 1rem;
+            text-transform: uppercase;
+        }
+
+        .result-confidence {
+            font-size: 1.2rem;
+            margin-top: 0.5rem;
+            opacity: 0.8;
+        }
+
+        .try-again {
+            margin-top: 2rem;
+            padding: 1rem 2.5rem;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            background: white;
+            color: black;
+            font-weight: 700;
+            transition: transform 0.2s;
+        }
+
+        .try-again:hover { transform: scale(1.05); }
+
+        /* syringe rain */
+        .syringe {
+            position: fixed;
+            font-size: 2rem;
+            top: -50px;
+            animation: fall linear forwards;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        @keyframes fall {
+            to {
+                top: 110vh;
+                transform: rotate(360deg);
+            }
+        }
+
+        .hidden { display: none; }
+
+        .socials {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.6rem;
+            z-index: 1000;
+        }
+
+        .socials .name {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #ccc;
+            letter-spacing: 0.5px;
+        }
+
+        .socials .links {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .socials .links a {
+            color: #888;
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            padding: 0.4rem 1rem;
+            border: 1px solid #333;
+            border-radius: 50px;
+            transition: all 0.2s;
+        }
+
+        .socials .links a:hover {
+            color: white;
+            border-color: #666;
+            background: #1a1a1a;
+        }
+
+        .socials.hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- UPLOAD STATE -->
+        <div id="upload-state">
+            <h1>Natty or Not? 🤨</h1>
+            <p class="subtitle">upload your pic and we'll be the judge</p>
+            <div class="upload-zone" onclick="document.getElementById('file-input').click()">
+                <span class="emoji">📸</span>
+                <p>drop your physique pic here bro<br><small style="color:#555">or click, whatever</small></p>
+            </div>
+            <input type="file" id="file-input" accept="image/*">
+        </div>
+
+        <!-- ANALYZING STATE -->
+        <div id="analyzing-state" class="hidden">
+            <img id="preview" class="preview-img" />
+            <div class="video-container">
+                <video id="rock-video" width="315" loop playsinline>
+                    <source src="/static/rock.mp4" type="video/mp4">
+                </video>
+            </div>
+            <p class="analyzing-text">hmm... let me see... 🤨</p>
+        </div>
+
+        <!-- RESULT STATE -->
+        <div id="result-state" class="hidden">
+            <img id="result-img" class="preview-img" />
+            <div id="result-label" class="result-label"></div>
+            <div id="result-confidence" class="result-confidence"></div>
+            <button class="try-again" onclick="reset()">judge another victim 🔁</button>
+        </div>
+    </div>
+
+    <div class="socials">
+        <span class="name">built by Aditya</span>
+        <div class="links">
+            <a href="https://www.linkedin.com/in/aditya-1d/" target="_blank">LinkedIn</a>
+            <a href="https://github.com/Aditya-A16" target="_blank">GitHub</a>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('file-input');
+        const uploadState = document.getElementById('upload-state');
+        const analyzingState = document.getElementById('analyzing-state');
+        const resultState = document.getElementById('result-state');
+        const socials = document.querySelector('.socials');
+
+        let selectedFile = null;
+
+        fileInput.addEventListener('change', (e) => {
+            selectedFile = e.target.files[0];
+            if (!selectedFile) return;
+
+            // show preview
+            const preview = document.getElementById('preview');
+            preview.src = URL.createObjectURL(selectedFile);
+
+            // switch to analyzing state
+            uploadState.classList.add('hidden');
+            analyzingState.classList.remove('hidden');
+            socials.classList.add('hidden');
+
+            // start rock video
+            const video = document.getElementById('rock-video');
+            video.currentTime = 0;
+            video.play();
+
+            // send to backend
+            analyze(selectedFile);
+        });
+
+        async function analyze(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const res = await fetch('/predict', { method: 'POST', body: formData });
+                const data = await res.json();
+
+                // dramatic pause — let the rock cook for at least 4 seconds
+                await new Promise(r => setTimeout(r, 4000));
+
+                showResult(data);
+            } catch (err) {
+                alert('model not loaded — train it first bro (python train.py)');
+                reset();
+            }
+        }
+
+        function showResult(data) {
+            // stop video
+            document.getElementById('rock-video').pause();
+
+            // switch state
+            analyzingState.classList.add('hidden');
+            resultState.classList.remove('hidden');
+            socials.classList.remove('hidden');
+
+            // set image
+            document.getElementById('result-img').src = document.getElementById('preview').src;
+
+            const label = document.getElementById('result-label');
+            const conf = document.getElementById('result-confidence');
+
+            if (data.label === 'natty') {
+                document.body.style.background = '#0a2e0a';
+                label.textContent = "✅ NATTY";
+                label.style.color = '#4ade80';
+                conf.textContent = `${data.confidence}% confidence — clean gains only 💪`;
+
+                // confetti burst
+                confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
+                setTimeout(() => confetti({ particleCount: 100, spread: 100, origin: { y: 0.5 } }), 300);
+                setTimeout(() => confetti({ particleCount: 80, spread: 120, origin: { y: 0.7 } }), 600);
+            } else {
+                document.body.style.background = '#2e0a0a';
+                label.textContent = "💉 NOT NATTY";
+                label.style.color = '#f87171';
+                conf.textContent = `${data.confidence}% confidence — bro what's in that smoothie 🧃`;
+
+                // syringe rain
+                spawnSyringes();
+            }
+        }
+
+        function spawnSyringes() {
+            for (let i = 0; i < 40; i++) {
+                setTimeout(() => {
+                    const s = document.createElement('div');
+                    s.className = 'syringe';
+                    s.textContent = '💉';
+                    s.style.left = Math.random() * 100 + 'vw';
+                    s.style.animationDuration = (2 + Math.random() * 3) + 's';
+                    s.style.fontSize = (1.5 + Math.random() * 1.5) + 'rem';
+                    document.body.appendChild(s);
+                    s.addEventListener('animationend', () => s.remove());
+                }, i * 100);
+            }
+        }
+
+        function reset() {
+            // clear everything
+            document.querySelectorAll('.syringe').forEach(s => s.remove());
+            document.body.style.background = '#0a0a0a';
+            fileInput.value = '';
+            selectedFile = null;
+            document.getElementById('rock-video').pause();
+
+            resultState.classList.add('hidden');
+            analyzingState.classList.add('hidden');
+            uploadState.classList.remove('hidden');
+            socials.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>

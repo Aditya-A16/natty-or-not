@@ -1,0 +1,10 @@
+.venv/
+dataset/
+__pycache__/
+*.pyc
+todo.txt
+
+# not needed for deployment
+scripts/
+train.py
+evaluate.py
